@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Weather App</title>
+    <style>
+        body { font-family: Arial; text-align: center; margin-top: 50px; }
+        input, button { padding: 8px; margin: 5px; }
+        #weatherResult { margin-top: 20px; font-size: 18px; }
+    </style>
+</head>
+<body>
+
+    <h2>🌍 Real-Time Weather App</h2>
+
+    <input type="text" id="cityInput" placeholder="Enter city name">
+    <button onclick="getWeather()">Get Weather</button>
+
+    <div id="weatherResult"></div>
+
+<script>
+function getWeather() {
+    const city = document.getElementById("cityInput").value;
+
+    if (!city) {
+        alert("Please enter a city name");
+        return;
+    }
+
+    // Step 1: Convert city name to latitude & longitude (Geocoding API)
+    fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${city}`)
+        .then(response => response.json())
+        .then(data => {
+            if (!data.results) {
+                document.getElementById("weatherResult").innerHTML = "City not found!";
+                return;
+            }
+
+            const lat = data.results[0].latitude;
+            const lon = data.results[0].longitude;
+
+            // Step 2: Fetch weather data using coordinates
+            return fetch(
+                `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code`
+            );
+        })
+        .then(response => response.json())
+        .then(weatherData => {
+            if (!weatherData) return;
+
+            const temp = weatherData.current.temperature_2m;
+            const humidity = weatherData.current.relative_humidity_2m;
+            const code = weatherData.current.weather_code;
+
+            let condition = getWeatherDescription(code);
+
+            document.getElementById("weatherResult").innerHTML = `
+                <strong>Temperature:</strong> ${temp}°C <br>
+                <strong>Humidity:</strong> ${humidity}% <br>
+                <strong>Condition:</strong> ${condition}
+            `;
+        })
+        .catch(error => {
+            document.getElementById("weatherResult").innerHTML = "Error fetching weather data.";
+            console.error(error);
+        });
+}
+
+// Convert weather code to readable text
+function getWeatherDescription(code) {
+    const weatherCodes = {
+        0: "Clear Sky ☀️",
+        1: "Mainly Clear 🌤",
+        2: "Partly Cloudy ⛅",
+        3: "Overcast ☁️",
+        45: "Fog 🌫",
+        61: "Rain 🌧",
+        71: "Snow ❄️",
+        95: "Thunderstorm ⛈"
+    };
+    return weatherCodes[code] || "Unknown";
+}
+</script>
+
+</body>
+</html>
